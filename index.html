@@ -711,7 +711,7 @@
             history.push({ role: "user", parts: [{ text: userMessage }] });
             if (history.length > 10) history.splice(0, 2);
 
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.apiKey}`;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${state.apiKey}`;
 
             try {
                 const response = await fetch(url, {
@@ -765,7 +765,7 @@
                 });
 
                 const mimeType = audioBlob.type || 'audio/webm';
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.apiKey}`;
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${state.apiKey}`;
 
                 const instruction = `${getSystemPrompt()}
 ÖNEMLİ GÖREV: Kullanıcının gönderdiği ses kaydını dikkatle dinle.

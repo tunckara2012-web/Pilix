@@ -1,6 +1,6 @@
 const CACHE_NAME = 'pilix-ai-v1';
 const ASSETS = [
-  './index2.html',
+  './index.html',
   './manifest.json'
 ];
 

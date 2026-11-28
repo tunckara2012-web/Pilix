@@ -2,7 +2,7 @@
   "name": "Pilix - JARVIS FRIDAY ULTRON",
   "short_name": "Pilix",
   "description": "Sesli Yapay Zeka Asistanı - JARVIS, FRIDAY ve ULTRON",
-  "start_url": "./index2.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

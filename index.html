@@ -3,7 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>J.A.R.V.I.S. // F.R.I.D.A.Y. // U.L.T.R.O.N.</title>
+    <meta name="theme-color" content="#070a0e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pilix">
+    <link rel="manifest" href="manifest.json">
+    <title>Pilix - JARVIS // FRIDAY // ULTRON</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -49,7 +54,6 @@
             transition: background-image 0.6s ease;
         }
 
-        /* Üst Sekme Çizgisi */
         .nav-tab {
             position: relative;
             letter-spacing: 0.22em;
@@ -78,7 +82,6 @@
             transition: background-color 0.4s ease;
         }
 
-        /* Durum Metni */
         .status-label {
             letter-spacing: 0.28em;
             font-size: 11px;
@@ -88,7 +91,6 @@
             transition: color 0.4s ease;
         }
 
-        /* Alt Giriş ve Dairesel Butonlar */
         .circle-btn {
             background-color: #13171d;
             border: 1px solid rgba(255, 255, 255, 0.06);
@@ -137,17 +139,19 @@
         </div>
     </div>
 
-    <!-- ÜST NAVİGASYON BARI (JARVIS / FRIDAY / ULTRON + Ayarlar) -->
+    <!-- ÜST NAVİGASYON BARI -->
     <header class="w-full max-w-md mx-auto pt-3 px-5 flex items-center justify-between border-b border-white/[0.06] z-20">
-        <!-- Karakter Sekmeleri -->
         <nav class="flex items-center gap-6">
             <button id="tab-jarvis" onclick="switchPersona('jarvis')" class="nav-tab active">JARVIS</button>
             <button id="tab-friday" onclick="switchPersona('friday')" class="nav-tab">FRIDAY</button>
             <button id="tab-ultron" onclick="switchPersona('ultron')" class="nav-tab">ULTRON</button>
         </nav>
 
-        <!-- Sağ Üst Ayarlar İkonu -->
         <div class="flex items-center gap-3 pb-2 text-gray-400">
+            <!-- Ana Ekrana Yükle Butonu (Tarayıcı desteklediğinde görünür) -->
+            <button id="install-pwa-btn" onclick="installPWA()" class="hidden text-[10px] tracking-widest uppercase px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 transition">
+                YÜKLE
+            </button>
             <button onclick="toggleSystemModal()" class="hover:text-white transition p-1" title="Ayarlar">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
                     <circle cx="12" cy="12" r="3"></circle>
@@ -157,52 +161,43 @@
         </div>
     </header>
 
-    <!-- MERKEZ ALAN: EŞMERKEZLİ DALGA ÇEKİRDEĞİ VE KONUŞMA METİNLERİ -->
+    <!-- MERKEZ ALAN -->
     <main class="w-full max-w-md mx-auto flex-1 flex flex-col items-center justify-center px-6 relative overflow-hidden">
-        
-        <!-- Dinamik Canvas Çekirdek (Sesle Hareket Eden Çizgiler ve Halkalar) -->
         <div class="relative w-64 h-64 flex items-center justify-center mb-4 shrink-0">
             <canvas id="coreCanvas" class="w-full h-full"></canvas>
         </div>
 
-        <!-- Durum Göstergesi -->
         <div id="status-text" class="status-label mb-5 text-center">
             MİKROFON KAPALI
         </div>
 
-        <!-- Konuşma Akışı -->
         <div class="w-full flex flex-col items-center text-center space-y-3 max-h-48 overflow-y-auto px-2">
             <p id="user-transcript" class="text-[13.5px] leading-relaxed text-gray-500 font-normal transition-all">
                 Sistem çevrimiçi.
             </p>
             <p id="ai-response" class="text-[15.5px] leading-relaxed text-gray-100 font-normal transition-all">
-                Buradayım Efendim. Sizinle sesli veya yazılı olarak konuşmaya hazırım. Sağ alttaki mikrofona dokunabilir veya aşağıdan yazabilirsiniz.
+                Buradayım Efendim. Sağ alttaki mikrofona dokunduğunuzda siz kapatana kadar kesintisiz dinleyeceğim.
             </p>
         </div>
     </main>
 
     <!-- ALT KONTROL ÇUBUĞU -->
     <footer class="w-full max-w-md mx-auto pb-5 pt-2 px-4 flex items-center gap-2.5 z-20">
-        <!-- + Butonu (Sohbeti Temizle) -->
         <button onclick="clearChat()" class="circle-btn w-11 h-11 rounded-full flex items-center justify-center shrink-0 hover:text-white" title="Yeni Sohbet">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"></path>
             </svg>
         </button>
 
-        <!-- "Yaz..." Mesaj Kutusu -->
         <form onsubmit="handleTextSubmit(event)" class="input-pill flex-1 h-11 rounded-full px-4 flex items-center">
             <input id="chat-input" type="text" placeholder="Yaz..." autocomplete="off"
                 class="w-full bg-transparent text-sm text-gray-200 placeholder-gray-500 focus:outline-none">
         </form>
 
-        <!-- Sağ Alt Mikrofon Butonu -->
         <button id="mic-btn" onclick="toggleMic()" class="circle-btn w-11 h-11 rounded-full flex items-center justify-center shrink-0">
-            <!-- Mikrofon Kapalı İkonu -->
             <svg id="mic-off-icon" class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 19L5 5m14 0v6a7 7 0 01-11.95 4.95M9 9v2a3 3 0 005.12 2.12M12 18.75V22m-4 0h8M12 2a3 3 0 013 3v4"></path>
             </svg>
-            <!-- Mikrofon Açık İkonu -->
             <svg id="mic-on-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"></path>
             </svg>
@@ -251,11 +246,37 @@
 
     <script>
         /* =========================================
+           PWA SERVICE WORKER VE ANA EKRANA EKLEME
+           ========================================= */
+        let deferredPrompt = null;
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            });
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const installBtn = document.getElementById('install-pwa-btn');
+            if (installBtn) installBtn.classList.remove('hidden');
+        });
+
+        async function installPWA() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            document.getElementById('install-pwa-btn').classList.add('hidden');
+        }
+
+        /* =========================================
            UYGULAMA DURUMU
            ========================================= */
         let state = {
             apiKey: localStorage.getItem('gemini_jarvis_api_key') || '',
-            persona: 'jarvis', // 'jarvis' | 'friday' | 'ultron'
+            persona: 'jarvis',
             micActive: false,
             isSpeaking: false,
             isThinking: false,
@@ -269,12 +290,13 @@
 
         let currentAudio = null;
         let recognition = null;
+        let isRecognizing = false;
         let audioCtx = null;
         let analyser = null;
         let micStream = null;
         let aiAnalyser = null;
         let silenceTimer = null;
-        let finalSpeechBuffer = '';
+        let capturedTranscript = '';
 
         /* =========================================
            API ANAHTARI YÖNETİMİ
@@ -299,7 +321,7 @@
             localStorage.setItem('gemini_jarvis_api_key', val);
             document.getElementById('modal-api-input').value = val;
             document.getElementById('api-key-gate').classList.add('hidden');
-            speakResponse("Bağlantı kuruldu Efendim. Ses sistemleri aktif, sizi dinliyorum.");
+            speakResponse("Bağlantı kuruldu Efendim. Ses sistemleri aktif.");
         }
 
         function updateApiKeyFromModal() {
@@ -312,7 +334,7 @@
         }
 
         /* =========================================
-           CANVAS: SESLE CANLI HAREKET EDEN ÇİZGİLER VE HALKALAR
+           CANVAS: SESLE HAREKET EDEN ÇİZGİLER
            ========================================= */
         const canvas = document.getElementById('coreCanvas');
         const ctx = canvas.getContext('2d');
@@ -330,9 +352,9 @@
         resizeCanvas();
 
         function getThemeRGB() {
-            if (state.persona === 'friday') return { r: 250, g: 204, b: 21 }; // Altın Sarısı
-            if (state.persona === 'ultron') return { r: 239, g: 68, b: 68 };  // Kırmızı
-            return { r: 56, g: 189, b: 248 }; // JARVIS Mavisi
+            if (state.persona === 'friday') return { r: 250, g: 204, b: 21 };
+            if (state.persona === 'ultron') return { r: 239, g: 68, b: 68 };
+            return { r: 56, g: 189, b: 248 };
         }
 
         function updateAudioLevel() {
@@ -342,20 +364,14 @@
                 const dataArray = new Uint8Array(analyser.frequencyBinCount);
                 analyser.getByteFrequencyData(dataArray);
                 let sum = 0;
-                for (let i = 0; i < dataArray.length; i++) {
-                    sum += dataArray[i];
-                }
-                const avg = sum / dataArray.length;
-                targetLevel = Math.min(1, avg / 55);
+                for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                targetLevel = Math.min(1, (sum / dataArray.length) / 50);
             } else if (state.isSpeaking && aiAnalyser) {
                 const dataArray = new Uint8Array(aiAnalyser.frequencyBinCount);
                 aiAnalyser.getByteFrequencyData(dataArray);
                 let sum = 0;
-                for (let i = 0; i < dataArray.length; i++) {
-                    sum += dataArray[i];
-                }
-                const avg = sum / dataArray.length;
-                targetLevel = Math.min(1, avg / 50);
+                for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                targetLevel = Math.min(1, (sum / dataArray.length) / 48);
             } else if (state.isSpeaking) {
                 targetLevel = 0.35 + Math.abs(Math.sin(animTime * 3.5)) * 0.45;
             }
@@ -380,7 +396,6 @@
             const waveAmp = 2.2 + level * 18;
             animTime += speed;
 
-            // 1. Merkez Yumuşak Hale (Glow)
             const glowRadius = 52 + level * 22;
             const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, glowRadius);
             grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.42 + level * 0.3})`);
@@ -391,7 +406,6 @@
             ctx.arc(cx, cy, glowRadius, 0, Math.PI * 2);
             ctx.fill();
 
-            // 2. Dış Eşmerkezli 3 Halka
             const ringRadii = [68, 86, 104];
             ringRadii.forEach((radius, idx) => {
                 const dynamicR = radius + level * (6 + idx * 3) + Math.sin(animTime + idx) * 1.2;
@@ -402,7 +416,6 @@
                 ctx.stroke();
             });
 
-            // 3. En Dış Kısmi Parlak Yay
             const arcStart = -Math.PI * 0.65 + Math.sin(animTime * 0.6) * (0.25 + level * 0.4);
             const arcEnd = arcStart + Math.PI * (0.58 + level * 0.25);
             ctx.beginPath();
@@ -412,7 +425,6 @@
             ctx.lineCap = 'round';
             ctx.stroke();
 
-            // 4. Ortadaki Dalgalı Organik Çizgiler
             const lobes = state.persona === 'ultron' ? 9 : (state.persona === 'friday' ? 5 : 6);
             for (let layer = 0; layer < 2; layer++) {
                 ctx.beginPath();
@@ -432,7 +444,6 @@
                 ctx.stroke();
             }
 
-            // 5. Merkezdeki Parlak Beyaz Çekirdek Nokta
             ctx.beginPath();
             ctx.arc(cx, cy, 5.5 + level * 2.5, 0, Math.PI * 2);
             ctx.fillStyle = '#ffffff';
@@ -446,7 +457,7 @@
         drawCore();
 
         /* =========================================
-           KARAKTER GEÇİŞLERİ (JARVIS / FRIDAY / ULTRON)
+           KARAKTER GEÇİŞLERİ
            ========================================= */
         function switchPersona(persona) {
             state.persona = persona;
@@ -477,22 +488,20 @@
             } else if (state.isSpeaking) {
                 statusEl.textContent = "KONUŞUYOR";
             } else if (state.micActive) {
-                statusEl.textContent = "DİNLİYOR";
+                statusEl.textContent = "KESİNTİSİZ DİNLİYOR";
             } else {
                 statusEl.textContent = "MİKROFON KAPALI";
             }
         }
 
         /* =========================================
-           GEMINI TTS (KARAKTERLERE ÖZEL SES TONLARI)
+           GEMINI TTS SESLENDİRME
            ========================================= */
         function base64ToArrayBuffer(base64) {
             const binaryString = atob(base64);
             const len = binaryString.length;
             const bytes = new Uint8Array(len);
-            for (let i = 0; i < len; i++) {
-                bytes[i] = binaryString.charCodeAt(i);
-            }
+            for (let i = 0; i < len; i++) bytes[i] = binaryString.charCodeAt(i);
             return bytes.buffer;
         }
 
@@ -505,9 +514,7 @@
             const view = new DataView(buffer);
 
             const writeString = (offset, string) => {
-                for (let i = 0; i < string.length; i++) {
-                    view.setUint8(offset + i, string.charCodeAt(i));
-                }
+                for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i));
             };
 
             writeString(0, 'RIFF');
@@ -525,9 +532,7 @@
             view.setUint32(40, dataSize, true);
 
             let offset = 44;
-            for (let i = 0; i < pcm16.length; i++, offset += 2) {
-                view.setInt16(offset, pcm16[i], true);
-            }
+            for (let i = 0; i < pcm16.length; i++, offset += 2) view.setInt16(offset, pcm16[i], true);
             return new Blob([view], { type: 'audio/wav' });
         }
 
@@ -583,12 +588,9 @@
 
                     currentAudio = new Audio(audioUrl);
 
-                    if (!audioCtx) {
-                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    }
-                    if (audioCtx.state === 'suspended') {
-                        await audioCtx.resume();
-                    }
+                    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (audioCtx.state === 'suspended') await audioCtx.resume();
+
                     const source = audioCtx.createMediaElementSource(currentAudio);
                     aiAnalyser = audioCtx.createAnalyser();
                     aiAnalyser.fftSize = 128;
@@ -603,7 +605,8 @@
                         aiAnalyser = null;
                         updateStatusLabel();
                         if (state.micActive) {
-                            startRecognitionSafe();
+                            document.getElementById('user-transcript').textContent = "Sizi dinliyorum...";
+                            ensureContinuousListening();
                         }
                     };
 
@@ -629,7 +632,8 @@
                     state.isSpeaking = false;
                     updateStatusLabel();
                     if (state.micActive) {
-                        startRecognitionSafe();
+                        document.getElementById('user-transcript').textContent = "Sizi dinliyorum...";
+                        ensureContinuousListening();
                     }
                 };
                 window.speechSynthesis.speak(utter);
@@ -637,22 +641,19 @@
                 setTimeout(() => {
                     state.isSpeaking = false;
                     updateStatusLabel();
-                    if (state.micActive) startRecognitionSafe();
+                    if (state.micActive) ensureContinuousListening();
                 }, 2500);
             }
         }
 
         function speakResponse(text) {
-            const aiEl = document.getElementById('ai-response');
-            aiEl.textContent = text;
-            if (recognition) {
-                try { recognition.abort(); } catch (e) {}
-            }
+            document.getElementById('ai-response').textContent = text;
+            stopRecognitionInstance();
             playCharacterTTS(text, state.persona);
         }
 
         /* =========================================
-           GEMINI METİN ÜRETİMİ
+           GEMINI METİN YANITI
            ========================================= */
         async function askGeminiAI(userMessage) {
             if (!state.apiKey) {
@@ -701,22 +702,20 @@
 
             } catch (error) {
                 state.isThinking = false;
-                speakResponse("Bağlantı kurulamadı. Lütfen internetinizi ve API anahtarınızı kontrol edin.");
+                speakResponse("Bağlantı kurulamadı. Lütfen internetinizi kontrol edin.");
             }
         }
 
         /* =========================================
-           SESLİ KONUŞMA VE MİKROFON ANALİZİ
+           SONSUZA KADAR KESİNTİSİZ SES TANIMA SİSTEMİ
            ========================================= */
         async function setupMicrophoneAnalyser() {
             try {
-                if (!audioCtx) {
-                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') await audioCtx.resume();
+                if (!micStream) {
+                    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 }
-                if (audioCtx.state === 'suspended') {
-                    await audioCtx.resume();
-                }
-                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 const source = audioCtx.createMediaStreamSource(micStream);
                 analyser = audioCtx.createAnalyser();
                 analyser.fftSize = 128;
@@ -735,75 +734,123 @@
             analyser = null;
         }
 
-        function startRecognitionSafe() {
-            if (!state.micActive || state.isSpeaking || state.isThinking) return;
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) return;
-
+        function stopRecognitionInstance() {
+            isRecognizing = false;
             if (recognition) {
-                try { recognition.abort(); } catch (e) {}
+                try {
+                    recognition.onend = null;
+                    recognition.onerror = null;
+                    recognition.onresult = null;
+                    recognition.abort();
+                } catch (e) {}
+                recognition = null;
             }
+        }
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                document.getElementById('ai-response').textContent = "Tarayıcınız ses tanımayı desteklemiyor. Lütfen Google Chrome kullanın.";
+                return;
+            }
+
+            stopRecognitionInstance();
 
             recognition = new SpeechRecognition();
             recognition.lang = 'tr-TR';
             recognition.continuous = true;
             recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
 
-            finalSpeechBuffer = '';
+            let sessionFinalText = '';
+
+            recognition.onstart = () => {
+                isRecognizing = true;
+                updateStatusLabel();
+            };
 
             recognition.onresult = (event) => {
-                let interimTranscript = '';
+                let interim = '';
                 for (let i = event.resultIndex; i < event.results.length; i++) {
-                    const text = event.results[i][0].transcript;
+                    const transcriptPart = event.results[i][0].transcript;
                     if (event.results[i].isFinal) {
-                        finalSpeechBuffer += text + ' ';
+                        sessionFinalText += transcriptPart + ' ';
                     } else {
-                        interimTranscript += text;
+                        interim += transcriptPart;
                     }
                 }
 
-                const display = (finalSpeechBuffer + interimTranscript).trim();
-                if (display) {
-                    document.getElementById('user-transcript').textContent = display;
+                const combinedLiveText = (capturedTranscript + ' ' + sessionFinalText + interim).trim();
+                if (combinedLiveText) {
+                    document.getElementById('user-transcript').textContent = combinedLiveText;
                 }
 
                 clearTimeout(silenceTimer);
-                if (display) {
+                if (combinedLiveText) {
                     silenceTimer = setTimeout(() => {
-                        const messageToSend = (finalSpeechBuffer + interimTranscript).trim();
-                        if (messageToSend && !state.isThinking && !state.isSpeaking) {
-                            finalSpeechBuffer = '';
-                            try { recognition.abort(); } catch (e) {}
-                            processUserMessage(messageToSend);
+                        const readyToSend = (capturedTranscript + ' ' + sessionFinalText + interim).trim();
+                        if (readyToSend && !state.isThinking && !state.isSpeaking) {
+                            capturedTranscript = '';
+                            sessionFinalText = '';
+                            stopRecognitionInstance();
+                            processUserMessage(readyToSend);
                         }
-                    }, 1200);
+                    }, 1300);
                 }
             };
 
             recognition.onerror = (e) => {
-                if (e.error === 'not-allowed') {
+                isRecognizing = false;
+                if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
                     state.micActive = false;
                     stopMicrophoneAnalyser();
                     updateMicButtonUI();
                     document.getElementById('status-text').textContent = "BAĞLANTI KOPTU";
-                    document.getElementById('ai-response').textContent = "Mikrofon izni verilmedi. Tarayıcı ayarlarından mikrofona izin verip sağ alttaki düğmeye tekrar dokunun.";
+                    document.getElementById('ai-response').textContent = "Mikrofon izni engellendi. Adres çubuğundan mikrofon iznini açıp tekrar deneyin.";
+                    return;
+                }
+                // 'no-speech', 'aborted', 'network' gibi durumlarda mikrofon açık olduğu sürece kesintisiz devam et
+                if (sessionFinalText.trim()) {
+                    capturedTranscript = (capturedTranscript + ' ' + sessionFinalText).trim();
+                    sessionFinalText = '';
                 }
             };
 
             recognition.onend = () => {
+                isRecognizing = false;
+                if (sessionFinalText.trim()) {
+                    capturedTranscript = (capturedTranscript + ' ' + sessionFinalText).trim();
+                    sessionFinalText = '';
+                }
+                // Kullanıcı mikrofona basıp kapatmadığı sürece sonsuza kadar yeniden başlat
                 if (state.micActive && !state.isSpeaking && !state.isThinking) {
                     setTimeout(() => {
-                        if (state.micActive && !state.isSpeaking && !state.isThinking) {
-                            try { recognition.start(); } catch (e) {}
+                        if (state.micActive && !state.isSpeaking && !state.isThinking && !isRecognizing) {
+                            initSpeechRecognition();
                         }
-                    }, 200);
+                    }, 120);
                 }
             };
 
             try {
                 recognition.start();
-            } catch (e) {}
+            } catch (e) {
+                isRecognizing = false;
+            }
         }
+
+        function ensureContinuousListening() {
+            if (state.micActive && !state.isSpeaking && !state.isThinking && !isRecognizing) {
+                initSpeechRecognition();
+            }
+        }
+
+        // Arka plan bekçisi: Tarayıcı dinlemeyi gizlice kapatsa bile 1 saniyede bir kontrol edip geri açar
+        setInterval(() => {
+            if (state.micActive && !state.isSpeaking && !state.isThinking && !isRecognizing) {
+                initSpeechRecognition();
+            }
+        }, 1000);
 
         function updateMicButtonUI() {
             const micOff = document.getElementById('mic-off-icon');
@@ -829,6 +876,7 @@
             updateMicButtonUI();
 
             if (state.micActive) {
+                capturedTranscript = '';
                 if (currentAudio) {
                     currentAudio.pause();
                     state.isSpeaking = false;
@@ -840,18 +888,18 @@
                     state.micActive = false;
                     updateMicButtonUI();
                     document.getElementById('status-text').textContent = "BAĞLANTI KOPTU";
-                    document.getElementById('ai-response').textContent = "Mikrofon açılamadı. Lütfen tarayıcıdan mikrofon izni verin.";
+                    document.getElementById('ai-response').textContent = "Mikrofon açılamadı. Tarayıcıdan mikrofon izni verin.";
                     return;
                 }
 
-                document.getElementById('user-transcript').textContent = "Konuşabilirsiniz, dinliyorum...";
-                startRecognitionSafe();
+                document.getElementById('user-transcript').textContent = "Sizi dinliyorum, konuşabilirsiniz...";
+                initSpeechRecognition();
             } else {
                 clearTimeout(silenceTimer);
+                capturedTranscript = '';
+                stopRecognitionInstance();
                 stopMicrophoneAnalyser();
-                if (recognition) {
-                    try { recognition.abort(); } catch (e) {}
-                }
+                document.getElementById('user-transcript').textContent = "Mikrofon kapatıldı.";
             }
         }
 
@@ -887,6 +935,7 @@
 
         function clearChat() {
             state.chatHistory[state.persona] = [];
+            capturedTranscript = '';
             document.getElementById('user-transcript').textContent = "Sohbet sıfırlandı.";
             speakResponse("Sohbet geçmişi temizlendi Efendim. Sizi dinliyorum.");
         }

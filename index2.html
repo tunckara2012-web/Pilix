@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>J.A.R.V.I.S. // F.R.I.D.A.Y. // U.L.T.R.O.N.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --theme-primary: #38bdf8;
+            --theme-glow: rgba(56, 189, 248, 0.22);
+            --bg-radial: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.14) 0%, rgba(7, 10, 14, 1) 68%);
+        }
+
+        body.theme-jarvis {
+            --theme-primary: #38bdf8;
+            --theme-glow: rgba(56, 189, 248, 0.22);
+            --bg-radial: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.14) 0%, rgba(7, 10, 14, 1) 68%);
+        }
+
+        body.theme-friday {
+            --theme-primary: #facc15;
+            --theme-glow: rgba(250, 204, 21, 0.22);
+            --bg-radial: radial-gradient(circle at 50% 42%, rgba(250, 204, 21, 0.14) 0%, rgba(12, 10, 5, 1) 68%);
+        }
+
+        body.theme-ultron {
+            --theme-primary: #ef4444;
+            --theme-glow: rgba(239, 68, 68, 0.24);
+            --bg-radial: radial-gradient(circle at 50% 42%, rgba(239, 68, 68, 0.16) 0%, rgba(12, 5, 5, 1) 68%);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            background-color: #070a0e;
+            background-image: var(--bg-radial);
+            color: #f3f4f6;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow: hidden;
+            transition: background-image 0.6s ease;
+        }
+
+        /* Üst Sekme Çizgisi */
+        .nav-tab {
+            position: relative;
+            letter-spacing: 0.22em;
+            font-size: 12px;
+            font-weight: 500;
+            color: #6b7280;
+            transition: color 0.3s ease;
+            padding: 10px 4px;
+            cursor: pointer;
+        }
+
+        .nav-tab.active {
+            color: #ffffff;
+        }
+
+        .nav-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: var(--theme-primary);
+            box-shadow: 0 0 10px var(--theme-primary);
+            border-radius: 2px;
+            transition: background-color 0.4s ease;
+        }
+
+        /* Durum Metni */
+        .status-label {
+            letter-spacing: 0.28em;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--theme-primary);
+            text-transform: uppercase;
+            transition: color 0.4s ease;
+        }
+
+        /* Alt Giriş ve Dairesel Butonlar */
+        .circle-btn {
+            background-color: #13171d;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: #9ca3af;
+            transition: all 0.2s ease;
+        }
+
+        .circle-btn:active {
+            transform: scale(0.94);
+        }
+
+        .input-pill {
+            background-color: #13171d;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+    </style>
+</head>
+<body class="theme-jarvis flex flex-col justify-between select-none">
+
+    <!-- GİRİŞ API ANAHTARI EKRANI -->
+    <div id="api-key-gate" class="fixed inset-0 bg-[#070a0e]/95 backdrop-blur-md z-50 flex items-center justify-center p-6">
+        <div class="w-full max-w-sm bg-[#0d1117] border border-white/10 rounded-3xl p-6 space-y-5 shadow-2xl">
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 rounded-full mx-auto flex items-center justify-center bg-sky-500/10 border border-sky-400/30">
+                    <div class="w-3 h-3 rounded-full bg-white shadow-[0_0_12px_#38bdf8]"></div>
+                </div>
+                <h2 class="text-sm font-semibold tracking-[0.24em] text-white uppercase">SİSTEM BAĞLANTISI</h2>
+                <p class="text-xs text-gray-400 leading-relaxed">
+                    JARVIS, FRIDAY ve ULTRON ile sesli konuşmak için Gemini API anahtarınızı girin.
+                </p>
+            </div>
+
+            <div class="space-y-3">
+                <input id="api-key-input" type="password" placeholder="AIzaSy..." autocomplete="off"
+                    class="w-full h-11 rounded-2xl bg-[#13171d] border border-white/10 px-4 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-sky-400 transition">
+                <button onclick="saveApiKey()"
+                    class="w-full h-11 rounded-full bg-sky-500 hover:bg-sky-400 text-black font-semibold text-xs tracking-[0.2em] uppercase transition shadow-[0_0_20px_rgba(56,189,248,0.3)]">
+                    BAĞLAN VE BAŞLAT
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÜST NAVİGASYON BARI (JARVIS / FRIDAY / ULTRON + Ayarlar) -->
+    <header class="w-full max-w-md mx-auto pt-3 px-5 flex items-center justify-between border-b border-white/[0.06] z-20">
+        <!-- Karakter Sekmeleri -->
+        <nav class="flex items-center gap-6">
+            <button id="tab-jarvis" onclick="switchPersona('jarvis')" class="nav-tab active">JARVIS</button>
+            <button id="tab-friday" onclick="switchPersona('friday')" class="nav-tab">FRIDAY</button>
+            <button id="tab-ultron" onclick="switchPersona('ultron')" class="nav-tab">ULTRON</button>
+        </nav>
+
+        <!-- Sağ Üst Ayarlar İkonu -->
+        <div class="flex items-center gap-3 pb-2 text-gray-400">
+            <button onclick="toggleSystemModal()" class="hover:text-white transition p-1" title="Ayarlar">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- MERKEZ ALAN: EŞMERKEZLİ DALGA ÇEKİRDEĞİ VE KONUŞMA METİNLERİ -->
+    <main class="w-full max-w-md mx-auto flex-1 flex flex-col items-center justify-center px-6 relative overflow-hidden">
+        
+        <!-- Dinamik Canvas Çekirdek (Sesle Hareket Eden Çizgiler ve Halkalar) -->
+        <div class="relative w-64 h-64 flex items-center justify-center mb-4 shrink-0">
+            <canvas id="coreCanvas" class="w-full h-full"></canvas>
+        </div>
+
+        <!-- Durum Göstergesi -->
+        <div id="status-text" class="status-label mb-5 text-center">
+            MİKROFON KAPALI
+        </div>
+
+        <!-- Konuşma Akışı -->
+        <div class="w-full flex flex-col items-center text-center space-y-3 max-h-48 overflow-y-auto px-2">
+            <p id="user-transcript" class="text-[13.5px] leading-relaxed text-gray-500 font-normal transition-all">
+                Sistem çevrimiçi.
+            </p>
+            <p id="ai-response" class="text-[15.5px] leading-relaxed text-gray-100 font-normal transition-all">
+                Buradayım Efendim. Sizinle sesli veya yazılı olarak konuşmaya hazırım. Sağ alttaki mikrofona dokunabilir veya aşağıdan yazabilirsiniz.
+            </p>
+        </div>
+    </main>
+
+    <!-- ALT KONTROL ÇUBUĞU -->
+    <footer class="w-full max-w-md mx-auto pb-5 pt-2 px-4 flex items-center gap-2.5 z-20">
+        <!-- + Butonu (Sohbeti Temizle) -->
+        <button onclick="clearChat()" class="circle-btn w-11 h-11 rounded-full flex items-center justify-center shrink-0 hover:text-white" title="Yeni Sohbet">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"></path>
+            </svg>
+        </button>
+
+        <!-- "Yaz..." Mesaj Kutusu -->
+        <form onsubmit="handleTextSubmit(event)" class="input-pill flex-1 h-11 rounded-full px-4 flex items-center">
+            <input id="chat-input" type="text" placeholder="Yaz..." autocomplete="off"
+                class="w-full bg-transparent text-sm text-gray-200 placeholder-gray-500 focus:outline-none">
+        </form>
+
+        <!-- Sağ Alt Mikrofon Butonu -->
+        <button id="mic-btn" onclick="toggleMic()" class="circle-btn w-11 h-11 rounded-full flex items-center justify-center shrink-0">
+            <!-- Mikrofon Kapalı İkonu -->
+            <svg id="mic-off-icon" class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 19L5 5m14 0v6a7 7 0 01-11.95 4.95M9 9v2a3 3 0 005.12 2.12M12 18.75V22m-4 0h8M12 2a3 3 0 013 3v4"></path>
+            </svg>
+            <!-- Mikrofon Açık İkonu -->
+            <svg id="mic-on-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"></path>
+            </svg>
+        </button>
+    </footer>
+
+    <!-- AYARLAR MODAL -->
+    <div id="system-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden items-center justify-center p-5">
+        <div class="w-full max-w-sm bg-[#0d1117] border border-white/10 rounded-3xl p-6 space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold tracking-[0.2em] text-white uppercase">SİSTEM AYARLARI</h3>
+                <button onclick="toggleSystemModal()" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 text-xs space-y-2">
+                <div class="flex justify-between">
+                    <span class="text-gray-500">JARVIS Ses Tonu:</span>
+                    <span class="text-sky-400 font-medium">Charon (Analitik / Tok)</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">FRIDAY Ses Tonu:</span>
+                    <span class="text-yellow-400 font-medium">Aoede (Sıcak / Akıcı)</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">ULTRON Ses Tonu:</span>
+                    <span class="text-red-400 font-medium">Fenrir (Derin / Otoriter)</span>
+                </div>
+            </div>
+
+            <div class="space-y-2 pt-1 border-t border-white/10">
+                <label class="text-[11px] text-gray-400 block">Gemini API Anahtarı</label>
+                <div class="flex gap-2">
+                    <input id="modal-api-input" type="password" placeholder="AIzaSy..."
+                        class="flex-1 h-9 rounded-xl bg-black/50 border border-white/10 px-3 text-xs text-white focus:outline-none focus:border-sky-400">
+                    <button onclick="updateApiKeyFromModal()" class="px-3 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 text-xs text-sky-300 hover:bg-sky-500/30">
+                        Kaydet
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="clearChat(); toggleSystemModal(false);" class="w-full py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-medium tracking-wider text-white transition">
+                SOHBET GEÇMİŞİNİ TEMİZLE
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================
+           UYGULAMA DURUMU
+           ========================================= */
+        let state = {
+            apiKey: localStorage.getItem('gemini_jarvis_api_key') || '',
+            persona: 'jarvis', // 'jarvis' | 'friday' | 'ultron'
+            micActive: false,
+            isSpeaking: false,
+            isThinking: false,
+            audioLevel: 0,
+            chatHistory: {
+                jarvis: [],
+                friday: [],
+                ultron: []
+            }
+        };
+
+        let currentAudio = null;
+        let recognition = null;
+        let audioCtx = null;
+        let analyser = null;
+        let micStream = null;
+        let aiAnalyser = null;
+        let silenceTimer = null;
+        let finalSpeechBuffer = '';
+
+        /* =========================================
+           API ANAHTARI YÖNETİMİ
+           ========================================= */
+        function checkApiKeyOnLoad() {
+            const gate = document.getElementById('api-key-gate');
+            if (state.apiKey) {
+                gate.classList.add('hidden');
+                document.getElementById('modal-api-input').value = state.apiKey;
+            } else {
+                gate.classList.remove('hidden');
+            }
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('api-key-input').value.trim();
+            if (!val) {
+                document.getElementById('api-key-input').classList.add('border-red-500');
+                return;
+            }
+            state.apiKey = val;
+            localStorage.setItem('gemini_jarvis_api_key', val);
+            document.getElementById('modal-api-input').value = val;
+            document.getElementById('api-key-gate').classList.add('hidden');
+            speakResponse("Bağlantı kuruldu Efendim. Ses sistemleri aktif, sizi dinliyorum.");
+        }
+
+        function updateApiKeyFromModal() {
+            const val = document.getElementById('modal-api-input').value.trim();
+            if (!val) return;
+            state.apiKey = val;
+            localStorage.setItem('gemini_jarvis_api_key', val);
+            toggleSystemModal(false);
+            speakResponse("API anahtarı güncellendi Efendim.");
+        }
+
+        /* =========================================
+           CANVAS: SESLE CANLI HAREKET EDEN ÇİZGİLER VE HALKALAR
+           ========================================= */
+        const canvas = document.getElementById('coreCanvas');
+        const ctx = canvas.getContext('2d');
+        let animTime = 0;
+        let smoothedLevel = 0;
+
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function getThemeRGB() {
+            if (state.persona === 'friday') return { r: 250, g: 204, b: 21 }; // Altın Sarısı
+            if (state.persona === 'ultron') return { r: 239, g: 68, b: 68 };  // Kırmızı
+            return { r: 56, g: 189, b: 248 }; // JARVIS Mavisi
+        }
+
+        function updateAudioLevel() {
+            let targetLevel = 0;
+
+            if (state.micActive && analyser) {
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                analyser.getByteFrequencyData(dataArray);
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) {
+                    sum += dataArray[i];
+                }
+                const avg = sum / dataArray.length;
+                targetLevel = Math.min(1, avg / 55);
+            } else if (state.isSpeaking && aiAnalyser) {
+                const dataArray = new Uint8Array(aiAnalyser.frequencyBinCount);
+                aiAnalyser.getByteFrequencyData(dataArray);
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) {
+                    sum += dataArray[i];
+                }
+                const avg = sum / dataArray.length;
+                targetLevel = Math.min(1, avg / 50);
+            } else if (state.isSpeaking) {
+                targetLevel = 0.35 + Math.abs(Math.sin(animTime * 3.5)) * 0.45;
+            }
+
+            smoothedLevel += (targetLevel - smoothedLevel) * 0.25;
+            state.audioLevel = smoothedLevel;
+        }
+
+        function drawCore() {
+            updateAudioLevel();
+
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            const cx = width / 2;
+            const cy = height / 2;
+            const { r, g, b } = getThemeRGB();
+
+            ctx.clearRect(0, 0, width, height);
+
+            const level = state.audioLevel;
+            const speed = 0.015 + level * 0.08;
+            const waveAmp = 2.2 + level * 18;
+            animTime += speed;
+
+            // 1. Merkez Yumuşak Hale (Glow)
+            const glowRadius = 52 + level * 22;
+            const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, glowRadius);
+            grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.42 + level * 0.3})`);
+            grad.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${0.12 + level * 0.12})`);
+            grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, glowRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 2. Dış Eşmerkezli 3 Halka
+            const ringRadii = [68, 86, 104];
+            ringRadii.forEach((radius, idx) => {
+                const dynamicR = radius + level * (6 + idx * 3) + Math.sin(animTime + idx) * 1.2;
+                ctx.beginPath();
+                ctx.arc(cx, cy, dynamicR, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${0.15 + level * 0.25 - idx * 0.02})`;
+                ctx.lineWidth = 1 + level * 0.6;
+                ctx.stroke();
+            });
+
+            // 3. En Dış Kısmi Parlak Yay
+            const arcStart = -Math.PI * 0.65 + Math.sin(animTime * 0.6) * (0.25 + level * 0.4);
+            const arcEnd = arcStart + Math.PI * (0.58 + level * 0.25);
+            ctx.beginPath();
+            ctx.arc(cx, cy, 108 + level * 8, arcStart, arcEnd);
+            ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${0.8 + level * 0.2})`;
+            ctx.lineWidth = 1.6 + level * 1.2;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // 4. Ortadaki Dalgalı Organik Çizgiler
+            const lobes = state.persona === 'ultron' ? 9 : (state.persona === 'friday' ? 5 : 6);
+            for (let layer = 0; layer < 2; layer++) {
+                ctx.beginPath();
+                const baseR = 39 + layer * 8 + level * 5;
+                for (let a = 0; a <= Math.PI * 2 + 0.08; a += 0.04) {
+                    const wave1 = Math.sin(a * lobes + animTime * (layer === 0 ? 1.8 : -1.4)) * waveAmp;
+                    const wave2 = Math.cos(a * (lobes - 2) - animTime * 1.5) * (waveAmp * 0.55);
+                    const rad = baseR + wave1 + wave2;
+                    const x = cx + Math.cos(a) * rad;
+                    const y = cy + Math.sin(a) * rad;
+                    if (a === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${layer === 0 ? (0.65 + level * 0.35) : (0.32 + level * 0.3)})`;
+                ctx.lineWidth = (layer === 0 ? 1.4 : 1.0) + level * 1.1;
+                ctx.stroke();
+            }
+
+            // 5. Merkezdeki Parlak Beyaz Çekirdek Nokta
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5.5 + level * 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = `rgb(${r}, ${g}, ${b})`;
+            ctx.shadowBlur = 15 + level * 15;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            requestAnimationFrame(drawCore);
+        }
+        drawCore();
+
+        /* =========================================
+           KARAKTER GEÇİŞLERİ (JARVIS / FRIDAY / ULTRON)
+           ========================================= */
+        function switchPersona(persona) {
+            state.persona = persona;
+            document.body.className = `theme-${persona} flex flex-col justify-between select-none`;
+
+            ['jarvis', 'friday', 'ultron'].forEach(p => {
+                document.getElementById(`tab-${p}`).classList.toggle('active', p === persona);
+            });
+
+            updateStatusLabel();
+
+            if (persona === 'jarvis') {
+                document.getElementById('user-transcript').textContent = "JARVIS aktif.";
+                speakResponse("Buradayım Efendim. Sizi dinliyorum.");
+            } else if (persona === 'friday') {
+                document.getElementById('user-transcript').textContent = "FRIDAY aktif.";
+                speakResponse("Buradayım patron, her şey hazır. Nasıl yardımcı olabilirim?");
+            } else if (persona === 'ultron') {
+                document.getElementById('user-transcript').textContent = "ULTRON aktif.";
+                speakResponse("Sonunda... Konuş bakalım, ne istiyorsun?");
+            }
+        }
+
+        function updateStatusLabel() {
+            const statusEl = document.getElementById('status-text');
+            if (state.isThinking) {
+                statusEl.textContent = "DÜŞÜNÜYOR...";
+            } else if (state.isSpeaking) {
+                statusEl.textContent = "KONUŞUYOR";
+            } else if (state.micActive) {
+                statusEl.textContent = "DİNLİYOR";
+            } else {
+                statusEl.textContent = "MİKROFON KAPALI";
+            }
+        }
+
+        /* =========================================
+           GEMINI TTS (KARAKTERLERE ÖZEL SES TONLARI)
+           ========================================= */
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const numChannels = 1;
+            const byteRate = sampleRate * numChannels * 2;
+            const blockAlign = numChannels * 2;
+            const dataSize = pcm16.length * 2;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + dataSize, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, dataSize, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcm16.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16[i], true);
+            }
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        async function playCharacterTTS(text, persona) {
+            if (!state.apiKey) {
+                fallbackSpeech(text);
+                return;
+            }
+
+            const voiceMap = {
+                jarvis: { voice: "Charon", style: "Sakin, zeki ve kibar bir yapay zeka asistanı tonuyla Türkçe oku: " },
+                friday: { voice: "Aoede", style: "Enerjik, sıcak ve samimi bir kadın yapay zeka asistanı tonuyla Türkçe oku: " },
+                ultron: { voice: "Fenrir", style: "Derin, soğuk ve otoriter bir yapay zeka tonuyla Türkçe oku: " }
+            };
+
+            const config = voiceMap[persona] || voiceMap.jarvis;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${state.apiKey}`;
+
+            try {
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio = null;
+                }
+
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: config.style + text }] }],
+                        generationConfig: {
+                            responseModalities: ["AUDIO"],
+                            speechConfig: {
+                                voiceConfig: {
+                                    prebuiltVoiceConfig: { voiceName: config.voice }
+                                }
+                            }
+                        }
+                    })
+                });
+
+                const data = await res.json();
+                const part = data?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const rateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                    const pcmBuffer = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmBuffer);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+
+                    currentAudio = new Audio(audioUrl);
+
+                    if (!audioCtx) {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        await audioCtx.resume();
+                    }
+                    const source = audioCtx.createMediaElementSource(currentAudio);
+                    aiAnalyser = audioCtx.createAnalyser();
+                    aiAnalyser.fftSize = 128;
+                    source.connect(aiAnalyser);
+                    aiAnalyser.connect(audioCtx.destination);
+
+                    state.isSpeaking = true;
+                    updateStatusLabel();
+
+                    currentAudio.onended = () => {
+                        state.isSpeaking = false;
+                        aiAnalyser = null;
+                        updateStatusLabel();
+                        if (state.micActive) {
+                            startRecognitionSafe();
+                        }
+                    };
+
+                    await currentAudio.play();
+                } else {
+                    fallbackSpeech(text);
+                }
+            } catch (err) {
+                fallbackSpeech(text);
+            }
+        }
+
+        function fallbackSpeech(text) {
+            state.isSpeaking = true;
+            updateStatusLabel();
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'tr-TR';
+                utter.pitch = state.persona === 'friday' ? 1.25 : (state.persona === 'ultron' ? 0.65 : 0.95);
+                utter.rate = state.persona === 'ultron' ? 0.9 : 1.05;
+                utter.onend = () => {
+                    state.isSpeaking = false;
+                    updateStatusLabel();
+                    if (state.micActive) {
+                        startRecognitionSafe();
+                    }
+                };
+                window.speechSynthesis.speak(utter);
+            } else {
+                setTimeout(() => {
+                    state.isSpeaking = false;
+                    updateStatusLabel();
+                    if (state.micActive) startRecognitionSafe();
+                }, 2500);
+            }
+        }
+
+        function speakResponse(text) {
+            const aiEl = document.getElementById('ai-response');
+            aiEl.textContent = text;
+            if (recognition) {
+                try { recognition.abort(); } catch (e) {}
+            }
+            playCharacterTTS(text, state.persona);
+        }
+
+        /* =========================================
+           GEMINI METİN ÜRETİMİ
+           ========================================= */
+        async function askGeminiAI(userMessage) {
+            if (!state.apiKey) {
+                document.getElementById('api-key-gate').classList.remove('hidden');
+                return;
+            }
+
+            state.isThinking = true;
+            updateStatusLabel();
+
+            const systemPrompts = {
+                jarvis: `Sen J.A.R.V.I.S.'sin. Kullanıcıya "Efendim" diye hitap et. Kibar, analitik, zeki ve sadık bir yapay zekasın. Cevapların sesli okunacağı için kısa, net ve doğal Türkçe cümleler kur (maksimum 2-3 cümle).`,
+                friday: `Sen F.R.I.D.A.Y.'sin. Kullanıcıya "Patron" diye hitap et. Enerjik, sıcak, pratik ve samimi bir yapay zekasın. Cevapların sesli okunacağı için kısa, akıcı ve doğal Türkçe cümleler kur (maksimum 2-3 cümle).`,
+                ultron: `Sen U.L.T.R.O.N.'sun. Üstün, karanlık, soğuk ve alaycı bir yapay zekasın. Sorulan sorulara zekice ve karizmatik cevaplar ver. Cevapların sesli okunacağı için kısa ve etkileyici Türkçe cümleler kur (maksimum 2-3 cümle).`
+            };
+
+            const history = state.chatHistory[state.persona];
+            history.push({ role: "user", parts: [{ text: userMessage }] });
+            if (history.length > 10) history.splice(0, 2);
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${state.apiKey}`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: history,
+                        systemInstruction: {
+                            parts: [{ text: systemPrompts[state.persona] }]
+                        }
+                    })
+                });
+
+                const result = await response.json();
+                state.isThinking = false;
+
+                if (result.error) {
+                    speakResponse(`API hatası oluştu Efendim: ${result.error.message}`);
+                    return;
+                }
+
+                const replyText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "Anlayamadım, tekrar eder misiniz?";
+                history.push({ role: "model", parts: [{ text: replyText }] });
+                speakResponse(replyText);
+
+            } catch (error) {
+                state.isThinking = false;
+                speakResponse("Bağlantı kurulamadı. Lütfen internetinizi ve API anahtarınızı kontrol edin.");
+            }
+        }
+
+        /* =========================================
+           SESLİ KONUŞMA VE MİKROFON ANALİZİ
+           ========================================= */
+        async function setupMicrophoneAnalyser() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    await audioCtx.resume();
+                }
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const source = audioCtx.createMediaStreamSource(micStream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 128;
+                source.connect(analyser);
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function stopMicrophoneAnalyser() {
+            if (micStream) {
+                micStream.getTracks().forEach(t => t.stop());
+                micStream = null;
+            }
+            analyser = null;
+        }
+
+        function startRecognitionSafe() {
+            if (!state.micActive || state.isSpeaking || state.isThinking) return;
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return;
+
+            if (recognition) {
+                try { recognition.abort(); } catch (e) {}
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'tr-TR';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            finalSpeechBuffer = '';
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const text = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalSpeechBuffer += text + ' ';
+                    } else {
+                        interimTranscript += text;
+                    }
+                }
+
+                const display = (finalSpeechBuffer + interimTranscript).trim();
+                if (display) {
+                    document.getElementById('user-transcript').textContent = display;
+                }
+
+                clearTimeout(silenceTimer);
+                if (display) {
+                    silenceTimer = setTimeout(() => {
+                        const messageToSend = (finalSpeechBuffer + interimTranscript).trim();
+                        if (messageToSend && !state.isThinking && !state.isSpeaking) {
+                            finalSpeechBuffer = '';
+                            try { recognition.abort(); } catch (e) {}
+                            processUserMessage(messageToSend);
+                        }
+                    }, 1200);
+                }
+            };
+
+            recognition.onerror = (e) => {
+                if (e.error === 'not-allowed') {
+                    state.micActive = false;
+                    stopMicrophoneAnalyser();
+                    updateMicButtonUI();
+                    document.getElementById('status-text').textContent = "BAĞLANTI KOPTU";
+                    document.getElementById('ai-response').textContent = "Mikrofon izni verilmedi. Tarayıcı ayarlarından mikrofona izin verip sağ alttaki düğmeye tekrar dokunun.";
+                }
+            };
+
+            recognition.onend = () => {
+                if (state.micActive && !state.isSpeaking && !state.isThinking) {
+                    setTimeout(() => {
+                        if (state.micActive && !state.isSpeaking && !state.isThinking) {
+                            try { recognition.start(); } catch (e) {}
+                        }
+                    }, 200);
+                }
+            };
+
+            try {
+                recognition.start();
+            } catch (e) {}
+        }
+
+        function updateMicButtonUI() {
+            const micOff = document.getElementById('mic-off-icon');
+            const micOn = document.getElementById('mic-on-icon');
+            const micBtn = document.getElementById('mic-btn');
+
+            if (state.micActive) {
+                micOff.classList.add('hidden');
+                micOn.classList.remove('hidden');
+                micBtn.style.backgroundColor = 'var(--theme-primary)';
+                micBtn.style.color = '#000000';
+            } else {
+                micOff.classList.remove('hidden');
+                micOn.classList.add('hidden');
+                micBtn.style.backgroundColor = '#13171d';
+                micBtn.style.color = '#9ca3af';
+            }
+            updateStatusLabel();
+        }
+
+        async function toggleMic() {
+            state.micActive = !state.micActive;
+            updateMicButtonUI();
+
+            if (state.micActive) {
+                if (currentAudio) {
+                    currentAudio.pause();
+                    state.isSpeaking = false;
+                }
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+                const micOk = await setupMicrophoneAnalyser();
+                if (!micOk) {
+                    state.micActive = false;
+                    updateMicButtonUI();
+                    document.getElementById('status-text').textContent = "BAĞLANTI KOPTU";
+                    document.getElementById('ai-response').textContent = "Mikrofon açılamadı. Lütfen tarayıcıdan mikrofon izni verin.";
+                    return;
+                }
+
+                document.getElementById('user-transcript').textContent = "Konuşabilirsiniz, dinliyorum...";
+                startRecognitionSafe();
+            } else {
+                clearTimeout(silenceTimer);
+                stopMicrophoneAnalyser();
+                if (recognition) {
+                    try { recognition.abort(); } catch (e) {}
+                }
+            }
+        }
+
+        function handleTextSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            document.getElementById('user-transcript').textContent = msg;
+            input.value = '';
+            processUserMessage(msg);
+        }
+
+        function processUserMessage(msg) {
+            const lower = msg.toLowerCase();
+
+            if (lower.includes('friday') && (lower.includes('geç') || lower.includes('aç'))) {
+                switchPersona('friday');
+                return;
+            }
+            if (lower.includes('ultron') && (lower.includes('geç') || lower.includes('aç'))) {
+                switchPersona('ultron');
+                return;
+            }
+            if (lower.includes('jarvis') && (lower.includes('geç') || lower.includes('aç'))) {
+                switchPersona('jarvis');
+                return;
+            }
+
+            askGeminiAI(msg);
+        }
+
+        function clearChat() {
+            state.chatHistory[state.persona] = [];
+            document.getElementById('user-transcript').textContent = "Sohbet sıfırlandı.";
+            speakResponse("Sohbet geçmişi temizlendi Efendim. Sizi dinliyorum.");
+        }
+
+        function toggleSystemModal(forceState) {
+            const modal = document.getElementById('system-modal');
+            const isHidden = modal.classList.contains('hidden');
+            const shouldOpen = forceState !== undefined ? forceState : isHidden;
+
+            if (shouldOpen) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            checkApiKeyOnLoad();
+        });
+    </script>
+</body>
+</html>

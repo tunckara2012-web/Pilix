@@ -149,7 +149,6 @@
         </nav>
 
         <div class="flex items-center gap-3 pb-2 text-gray-400">
-            <!-- Ana Ekrana Yükle Butonu (Tarayıcı desteklediğinde görünür) -->
             <button id="install-pwa-btn" onclick="installPWA()" class="hidden text-[10px] tracking-widest uppercase px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 transition">
                 YÜKLE
             </button>
@@ -177,7 +176,7 @@
                 Sistem çevrimiçi.
             </p>
             <p id="ai-response" class="text-[15.5px] leading-relaxed text-gray-100 font-normal transition-all">
-                Buradayım Efendim. Sağ alttaki mikrofona dokunduğunuzda siz kapatana kadar kesintisiz dinleyeceğim.
+                Buradayım Efendim. Sağ alttaki mikrofona dokunduğunuzda sizi dinleyeceğim.
             </p>
         </div>
     </main>
@@ -326,7 +325,6 @@
         let micStream = null;
         let aiAnalyser = null;
 
-        // Yeni Sessiz Ses Kayıt ve Akıllı Konuşma Algılama (VAD) Değişkenleri
         let mediaRecorder = null;
         let audioChunks = [];
         let isRecordingUtterance = false;
@@ -401,7 +399,7 @@
                 analyser.getByteFrequencyData(dataArray);
                 let sum = 0;
                 for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-                targetLevel = Math.min(1, (sum / dataArray.length) / 50);
+                targetLevel = Math.min(1, (sum / dataArray.length) / 35);
             } else if (state.isSpeaking && aiAnalyser) {
                 const dataArray = new Uint8Array(aiAnalyser.frequencyBinCount);
                 aiAnalyser.getByteFrequencyData(dataArray);
@@ -524,7 +522,7 @@
             } else if (state.isSpeaking) {
                 statusEl.textContent = "KONUŞUYOR";
             } else if (state.micActive) {
-                statusEl.textContent = "KESİNTİSİZ DİNLİYOR";
+                statusEl.textContent = "DİNLİYOR";
             } else {
                 statusEl.textContent = "MİKROFON KAPALI";
             }
@@ -771,11 +769,10 @@
 
                 const instruction = `${getSystemPrompt()}
 ÖNEMLİ GÖREV: Kullanıcının gönderdiği ses kaydını dikkatle dinle.
-1. Kullanıcının tam olarak ne söylediğini Türkçe yazıya dök.
-2. Eğer kullanıcı "Friday'e geç", "Ultron'u aç", "Jarvis'e geç" gibi karakter değişimi istiyorsa sadece ilgili karakter adını bildir.
+1. Kullanıcının tam olarak ne söylediğini Türkçe yazıya dök. Eğer ses kaydında anlaşılır bir konuşma yoksa transcript alanını boş "" bırak.
+2. Eğer kullanıcı "Friday'e geç", "Ultron'u aç", "Jarvis'e geç" gibi karakter değişimi istiyorsa ilgili karakter adını bildir.
 3. Cevabını mutlaka aşağıdaki JSON formatında ver, başka hiçbir metin ekleme:
-{"transcript": "kullanıcının söylediği cümle", "switch_to": "", "reply": "karakterin vereceği sesli cevap"}
-(switch_to alanı sadece karakter değişimi istendiyse "jarvis", "friday" veya "ultron" olmalı, değilse boş "" bırakılmalı.)`;
+{"transcript": "kullanıcının söylediği cümle", "switch_to": "", "reply": "karakterin vereceği sesli cevap"}`;
 
                 const history = state.chatHistory[state.persona];
                 const contentsPayload = [
@@ -783,8 +780,8 @@
                     {
                         role: "user",
                         parts: [
-                            { text: "Ses kaydını dinle ve JSON formatında yanıtla:" },
-                            { inlineData: { mimeType: mimeType, data: base64Audio } }
+                            { inlineData: { mimeType: mimeType, data: base64Audio } },
+                            { text: "Bu ses kaydındaki Türkçe konuşmayı yazıya dök ve yanıtla." }
                         ]
                     }
                 ];
@@ -889,11 +886,17 @@
         function startSilentRecording() {
             if (!micStream || isRecordingUtterance) return;
             audioChunks = [];
+            let selectedMime = '';
+            const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+            for (const c of candidates) {
+                if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(c)) {
+                    selectedMime = c;
+                    break;
+                }
+            }
+
             try {
-                const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-                    ? { mimeType: 'audio/webm;codecs=opus' }
-                    : (MediaRecorder.isTypeSupported('audio/webm') ? { mimeType: 'audio/webm' } : {});
-                mediaRecorder = new MediaRecorder(micStream, options);
+                mediaRecorder = selectedMime ? new MediaRecorder(micStream, { mimeType: selectedMime }) : new MediaRecorder(micStream);
             } catch (e) {
                 mediaRecorder = new MediaRecorder(micStream);
             }
@@ -907,12 +910,13 @@
             mediaRecorder.onstop = () => {
                 const shouldSend = mediaRecorder._shouldProcess;
                 const chunksCopy = [...audioChunks];
+                const finalType = mediaRecorder.mimeType || selectedMime || 'audio/webm';
                 audioChunks = [];
                 isRecordingUtterance = false;
 
                 if (shouldSend && chunksCopy.length > 0 && state.micActive && !state.isThinking && !state.isSpeaking) {
-                    const blob = new Blob(chunksCopy, { type: mediaRecorder.mimeType || 'audio/webm' });
-                    if (blob.size > 1800) {
+                    const blob = new Blob(chunksCopy, { type: finalType });
+                    if (blob.size > 800) {
                         processVoiceAudioBlob(blob);
                     } else if (state.micActive) {
                         document.getElementById('user-transcript').textContent = "Sizi dinliyorum...";
@@ -922,11 +926,11 @@
             };
 
             mediaRecorder._shouldProcess = false;
-            mediaRecorder.start(150);
+            mediaRecorder.start();
             isRecordingUtterance = true;
             utteranceStartTime = Date.now();
-            document.getElementById('user-transcript').textContent = "Konuşmanız algılanıyor...";
-            document.getElementById('status-text').textContent = "SES ALGILANIYOR";
+            document.getElementById('user-transcript').textContent = "Ses alınıyor...";
+            updateStatusLabel();
         }
 
         function stopSilentRecording(shouldProcess) {
@@ -934,17 +938,20 @@
                 mediaRecorder._shouldProcess = shouldProcess;
                 try {
                     mediaRecorder.stop();
-                } catch (e) {}
+                } catch (e) {
+                    isRecordingUtterance = false;
+                }
+            } else {
+                isRecordingUtterance = false;
             }
-            isRecordingUtterance = false;
         }
 
         function startSilentListeningLoop() {
             if (vadInterval) clearInterval(vadInterval);
 
             const dataArray = new Uint8Array(analyser ? analyser.frequencyBinCount : 128);
-            const VOICE_THRESHOLD = 24; // Konuşma sesi eşiği (arka plan gürültüsünü eler)
-            const SILENCE_DURATION = 1150; // Konuşma bittikten 1.15 saniye sonra gönder
+            const VOICE_THRESHOLD = 8;
+            const SILENCE_DURATION = 1100;
 
             vadInterval = setInterval(() => {
                 if (!state.micActive || state.isSpeaking || state.isThinking || !analyser) {
@@ -965,12 +972,11 @@
                         startSilentRecording();
                     }
                 } else if (isRecordingUtterance) {
-                    // Kullanıcı sustuysa veya maksimum 15 saniye olduysa kaydı durdurup Gemini'ye gönder
                     if ((now - lastVoiceTime > SILENCE_DURATION) || (now - utteranceStartTime > 15000)) {
                         stopSilentRecording(true);
                     }
                 }
-            }, 80);
+            }, 70);
         }
 
         function updateMicButtonUI() {

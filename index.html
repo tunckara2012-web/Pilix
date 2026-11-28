@@ -7,7 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Pilix">
-    <link rel="manifest" href="manifest.json">
+    <link id="dynamic-manifest" rel="manifest" href="">
+    <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%23070a0e'/><circle cx='256' cy='256' r='175' fill='none' stroke='%2338bdf8' stroke-width='6' stroke-opacity='0.3'/><circle cx='256' cy='256' r='135' fill='none' stroke='%2338bdf8' stroke-width='8' stroke-opacity='0.6'/><circle cx='256' cy='256' r='92' fill='none' stroke='%2338bdf8' stroke-width='10'/><circle cx='256' cy='256' r='34' fill='%23ffffff'/></svg>">
     <title>Pilix - JARVIS // FRIDAY // ULTRON</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -246,15 +247,46 @@
 
     <script>
         /* =========================================
-           PWA SERVICE WORKER VE ANA EKRANA EKLEME
+           TEK DOSYA GÖMÜLÜ MANIFEST VE PWA YÜKLEME
            ========================================= */
-        let deferredPrompt = null;
+        (function setupInlineManifestAndSW() {
+            const iconSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%23070a0e'/><circle cx='256' cy='256' r='175' fill='none' stroke='%2338bdf8' stroke-width='6' stroke-opacity='0.3'/><circle cx='256' cy='256' r='135' fill='none' stroke='%2338bdf8' stroke-width='8' stroke-opacity='0.6'/><circle cx='256' cy='256' r='92' fill='none' stroke='%2338bdf8' stroke-width='10'/><circle cx='256' cy='256' r='34' fill='%23ffffff'/></svg>";
+            const manifestObj = {
+                name: "Pilix - JARVIS FRIDAY ULTRON",
+                short_name: "Pilix",
+                description: "Sesli Yapay Zeka Asistanı - JARVIS, FRIDAY ve ULTRON",
+                start_url: window.location.href,
+                scope: "./",
+                display: "standalone",
+                orientation: "portrait",
+                background_color: "#070a0e",
+                theme_color: "#070a0e",
+                icons: [
+                    { src: iconSvg, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+                    { src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                ]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+            const manifestUrl = URL.createObjectURL(manifestBlob);
+            const manifestLink = document.getElementById('dynamic-manifest');
+            if (manifestLink) manifestLink.setAttribute('href', manifestUrl);
 
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js').catch(() => {});
-            });
-        }
+            if ('serviceWorker' in navigator) {
+                const swCode = `
+                    self.addEventListener('install', (e) => self.skipWaiting());
+                    self.addEventListener('activate', (e) => self.clients.claim());
+                    self.addEventListener('fetch', (e) => {
+                        if (e.request.method !== 'GET') return;
+                        e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                    });
+                `;
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swUrl).catch(() => {});
+            }
+        })();
+
+        let deferredPrompt = null;
 
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
@@ -289,14 +321,18 @@
         };
 
         let currentAudio = null;
-        let recognition = null;
-        let isRecognizing = false;
         let audioCtx = null;
         let analyser = null;
         let micStream = null;
         let aiAnalyser = null;
-        let silenceTimer = null;
-        let capturedTranscript = '';
+
+        // Yeni Sessiz Ses Kayıt ve Akıllı Konuşma Algılama (VAD) Değişkenleri
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecordingUtterance = false;
+        let lastVoiceTime = 0;
+        let utteranceStartTime = 0;
+        let vadInterval = null;
 
         /* =========================================
            API ANAHTARI YÖNETİMİ
@@ -606,7 +642,7 @@
                         updateStatusLabel();
                         if (state.micActive) {
                             document.getElementById('user-transcript').textContent = "Sizi dinliyorum...";
-                            ensureContinuousListening();
+                            startSilentListeningLoop();
                         }
                     };
 
@@ -633,7 +669,7 @@
                     updateStatusLabel();
                     if (state.micActive) {
                         document.getElementById('user-transcript').textContent = "Sizi dinliyorum...";
-                        ensureContinuousListening();
+                        startSilentListeningLoop();
                     }
                 };
                 window.speechSynthesis.speak(utter);
@@ -641,20 +677,29 @@
                 setTimeout(() => {
                     state.isSpeaking = false;
                     updateStatusLabel();
-                    if (state.micActive) ensureContinuousListening();
+                    if (state.micActive) startSilentListeningLoop();
                 }, 2500);
             }
         }
 
         function speakResponse(text) {
             document.getElementById('ai-response').textContent = text;
-            stopRecognitionInstance();
+            stopSilentRecording(false);
             playCharacterTTS(text, state.persona);
         }
 
         /* =========================================
-           GEMINI METİN YANITI
+           GEMINI METİN VE SES İŞLEME MOTORU
            ========================================= */
+        function getSystemPrompt() {
+            const systemPrompts = {
+                jarvis: `Sen J.A.R.V.I.S.'sin. Kullanıcıya "Efendim" diye hitap et. Kibar, analitik, zeki ve sadık bir yapay zekasın. Cevapların sesli okunacağı için kısa, net ve doğal Türkçe cümleler kur (maksimum 2-3 cümle).`,
+                friday: `Sen F.R.I.D.A.Y.'sin. Kullanıcıya "Patron" diye hitap et. Enerjik, sıcak, pratik ve samimi bir yapay zekasın. Cevapların sesli okunacağı için kısa, akıcı ve doğal Türkçe cümleler kur (maksimum 2-3 cümle).`,
+                ultron: `Sen U.L.T.R.O.N.'sun. Üstün, karanlık, soğuk ve alaycı bir yapay zekasın. Sorulan sorulara zekice ve karizmatik cevaplar ver. Cevapların sesli okunacağı için kısa ve etkileyici Türkçe cümleler kur (maksimum 2-3 cümle).`
+            };
+            return systemPrompts[state.persona];
+        }
+
         async function askGeminiAI(userMessage) {
             if (!state.apiKey) {
                 document.getElementById('api-key-gate').classList.remove('hidden');
@@ -664,17 +709,11 @@
             state.isThinking = true;
             updateStatusLabel();
 
-            const systemPrompts = {
-                jarvis: `Sen J.A.R.V.I.S.'sin. Kullanıcıya "Efendim" diye hitap et. Kibar, analitik, zeki ve sadık bir yapay zekasın. Cevapların sesli okunacağı için kısa, net ve doğal Türkçe cümleler kur (maksimum 2-3 cümle).`,
-                friday: `Sen F.R.I.D.A.Y.'sin. Kullanıcıya "Patron" diye hitap et. Enerjik, sıcak, pratik ve samimi bir yapay zekasın. Cevapların sesli okunacağı için kısa, akıcı ve doğal Türkçe cümleler kur (maksimum 2-3 cümle).`,
-                ultron: `Sen U.L.T.R.O.N.'sun. Üstün, karanlık, soğuk ve alaycı bir yapay zekasın. Sorulan sorulara zekice ve karizmatik cevaplar ver. Cevapların sesli okunacağı için kısa ve etkileyici Türkçe cümleler kur (maksimum 2-3 cümle).`
-            };
-
             const history = state.chatHistory[state.persona];
             history.push({ role: "user", parts: [{ text: userMessage }] });
             if (history.length > 10) history.splice(0, 2);
 
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${state.apiKey}`;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.apiKey}`;
 
             try {
                 const response = await fetch(url, {
@@ -683,7 +722,7 @@
                     body: JSON.stringify({
                         contents: history,
                         systemInstruction: {
-                            parts: [{ text: systemPrompts[state.persona] }]
+                            parts: [{ text: getSystemPrompt() }]
                         }
                     })
                 });
@@ -706,19 +745,127 @@
             }
         }
 
+        async function processVoiceAudioBlob(audioBlob) {
+            if (!state.apiKey) {
+                document.getElementById('api-key-gate').classList.remove('hidden');
+                return;
+            }
+
+            state.isThinking = true;
+            updateStatusLabel();
+            document.getElementById('user-transcript').textContent = "Ses analiz ediliyor...";
+
+            try {
+                const base64Audio = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const res = reader.result;
+                        resolve(res.split(',')[1]);
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(audioBlob);
+                });
+
+                const mimeType = audioBlob.type || 'audio/webm';
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.apiKey}`;
+
+                const instruction = `${getSystemPrompt()}
+ÖNEMLİ GÖREV: Kullanıcının gönderdiği ses kaydını dikkatle dinle.
+1. Kullanıcının tam olarak ne söylediğini Türkçe yazıya dök.
+2. Eğer kullanıcı "Friday'e geç", "Ultron'u aç", "Jarvis'e geç" gibi karakter değişimi istiyorsa sadece ilgili karakter adını bildir.
+3. Cevabını mutlaka aşağıdaki JSON formatında ver, başka hiçbir metin ekleme:
+{"transcript": "kullanıcının söylediği cümle", "switch_to": "", "reply": "karakterin vereceği sesli cevap"}
+(switch_to alanı sadece karakter değişimi istendiyse "jarvis", "friday" veya "ultron" olmalı, değilse boş "" bırakılmalı.)`;
+
+                const history = state.chatHistory[state.persona];
+                const contentsPayload = [
+                    ...history,
+                    {
+                        role: "user",
+                        parts: [
+                            { text: "Ses kaydını dinle ve JSON formatında yanıtla:" },
+                            { inlineData: { mimeType: mimeType, data: base64Audio } }
+                        ]
+                    }
+                ];
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: contentsPayload,
+                        systemInstruction: { parts: [{ text: instruction }] },
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                const result = await response.json();
+                state.isThinking = false;
+
+                if (result.error) {
+                    document.getElementById('user-transcript').textContent = "Ses okunamadı.";
+                    speakResponse(`Bir sorun oluştu Efendim: ${result.error.message}`);
+                    return;
+                }
+
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+                let parsed = {};
+                try {
+                    parsed = JSON.parse(rawText);
+                } catch (e) {
+                    parsed = { transcript: "Ses algılandı", reply: rawText };
+                }
+
+                const userSaid = (parsed.transcript || "").trim();
+                const replyText = (parsed.reply || "").trim();
+                const switchTo = (parsed.switch_to || "").trim().toLowerCase();
+
+                if (!userSaid || userSaid.length < 2) {
+                    document.getElementById('user-transcript').textContent = "Sizi dinliyorum...";
+                    updateStatusLabel();
+                    if (state.micActive) startSilentListeningLoop();
+                    return;
+                }
+
+                document.getElementById('user-transcript').textContent = userSaid;
+
+                if (switchTo === 'friday' || switchTo === 'ultron' || switchTo === 'jarvis') {
+                    switchPersona(switchTo);
+                    return;
+                }
+
+                history.push({ role: "user", parts: [{ text: userSaid }] });
+                history.push({ role: "model", parts: [{ text: replyText }] });
+                if (history.length > 10) history.splice(0, 2);
+
+                speakResponse(replyText || "Anlayamadım Efendim, tekrar eder misiniz?");
+
+            } catch (err) {
+                state.isThinking = false;
+                document.getElementById('user-transcript').textContent = "Bağlantı hatası.";
+                if (state.micActive) startSilentListeningLoop();
+            }
+        }
+
         /* =========================================
-           SONSUZA KADAR KESİNTİSİZ SES TANIMA SİSTEMİ
+           SIFIR "DIT" SESLİ AKILLI MİKROFON DİNLEME SİSTEMİ
            ========================================= */
-        async function setupMicrophoneAnalyser() {
+        async function setupMicrophoneStream() {
             try {
                 if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 if (audioCtx.state === 'suspended') await audioCtx.resume();
                 if (!micStream) {
-                    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    micStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true
+                        }
+                    });
                 }
                 const source = audioCtx.createMediaStreamSource(micStream);
                 analyser = audioCtx.createAnalyser();
-                analyser.fftSize = 128;
+                analyser.fftSize = 256;
                 source.connect(analyser);
                 return true;
             } catch (err) {
@@ -726,7 +873,12 @@
             }
         }
 
-        function stopMicrophoneAnalyser() {
+        function stopMicrophoneStream() {
+            if (vadInterval) {
+                clearInterval(vadInterval);
+                vadInterval = null;
+            }
+            stopSilentRecording(false);
             if (micStream) {
                 micStream.getTracks().forEach(t => t.stop());
                 micStream = null;
@@ -734,123 +886,92 @@
             analyser = null;
         }
 
-        function stopRecognitionInstance() {
-            isRecognizing = false;
-            if (recognition) {
-                try {
-                    recognition.onend = null;
-                    recognition.onerror = null;
-                    recognition.onresult = null;
-                    recognition.abort();
-                } catch (e) {}
-                recognition = null;
-            }
-        }
-
-        function initSpeechRecognition() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                document.getElementById('ai-response').textContent = "Tarayıcınız ses tanımayı desteklemiyor. Lütfen Google Chrome kullanın.";
-                return;
+        function startSilentRecording() {
+            if (!micStream || isRecordingUtterance) return;
+            audioChunks = [];
+            try {
+                const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                    ? { mimeType: 'audio/webm;codecs=opus' }
+                    : (MediaRecorder.isTypeSupported('audio/webm') ? { mimeType: 'audio/webm' } : {});
+                mediaRecorder = new MediaRecorder(micStream, options);
+            } catch (e) {
+                mediaRecorder = new MediaRecorder(micStream);
             }
 
-            stopRecognitionInstance();
-
-            recognition = new SpeechRecognition();
-            recognition.lang = 'tr-TR';
-            recognition.continuous = true;
-            recognition.interimResults = true;
-            recognition.maxAlternatives = 1;
-
-            let sessionFinalText = '';
-
-            recognition.onstart = () => {
-                isRecognizing = true;
-                updateStatusLabel();
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) {
+                    audioChunks.push(e.data);
+                }
             };
 
-            recognition.onresult = (event) => {
-                let interim = '';
-                for (let i = event.resultIndex; i < event.results.length; i++) {
-                    const transcriptPart = event.results[i][0].transcript;
-                    if (event.results[i].isFinal) {
-                        sessionFinalText += transcriptPart + ' ';
-                    } else {
-                        interim += transcriptPart;
+            mediaRecorder.onstop = () => {
+                const shouldSend = mediaRecorder._shouldProcess;
+                const chunksCopy = [...audioChunks];
+                audioChunks = [];
+                isRecordingUtterance = false;
+
+                if (shouldSend && chunksCopy.length > 0 && state.micActive && !state.isThinking && !state.isSpeaking) {
+                    const blob = new Blob(chunksCopy, { type: mediaRecorder.mimeType || 'audio/webm' });
+                    if (blob.size > 1800) {
+                        processVoiceAudioBlob(blob);
+                    } else if (state.micActive) {
+                        document.getElementById('user-transcript').textContent = "Sizi dinliyorum...";
+                        updateStatusLabel();
                     }
                 }
-
-                const combinedLiveText = (capturedTranscript + ' ' + sessionFinalText + interim).trim();
-                if (combinedLiveText) {
-                    document.getElementById('user-transcript').textContent = combinedLiveText;
-                }
-
-                clearTimeout(silenceTimer);
-                if (combinedLiveText) {
-                    silenceTimer = setTimeout(() => {
-                        const readyToSend = (capturedTranscript + ' ' + sessionFinalText + interim).trim();
-                        if (readyToSend && !state.isThinking && !state.isSpeaking) {
-                            capturedTranscript = '';
-                            sessionFinalText = '';
-                            stopRecognitionInstance();
-                            processUserMessage(readyToSend);
-                        }
-                    }, 1300);
-                }
             };
 
-            recognition.onerror = (e) => {
-                isRecognizing = false;
-                if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-                    state.micActive = false;
-                    stopMicrophoneAnalyser();
-                    updateMicButtonUI();
-                    document.getElementById('status-text').textContent = "BAĞLANTI KOPTU";
-                    document.getElementById('ai-response').textContent = "Mikrofon izni engellendi. Adres çubuğundan mikrofon iznini açıp tekrar deneyin.";
+            mediaRecorder._shouldProcess = false;
+            mediaRecorder.start(150);
+            isRecordingUtterance = true;
+            utteranceStartTime = Date.now();
+            document.getElementById('user-transcript').textContent = "Konuşmanız algılanıyor...";
+            document.getElementById('status-text').textContent = "SES ALGILANIYOR";
+        }
+
+        function stopSilentRecording(shouldProcess) {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder._shouldProcess = shouldProcess;
+                try {
+                    mediaRecorder.stop();
+                } catch (e) {}
+            }
+            isRecordingUtterance = false;
+        }
+
+        function startSilentListeningLoop() {
+            if (vadInterval) clearInterval(vadInterval);
+
+            const dataArray = new Uint8Array(analyser ? analyser.frequencyBinCount : 128);
+            const VOICE_THRESHOLD = 24; // Konuşma sesi eşiği (arka plan gürültüsünü eler)
+            const SILENCE_DURATION = 1150; // Konuşma bittikten 1.15 saniye sonra gönder
+
+            vadInterval = setInterval(() => {
+                if (!state.micActive || state.isSpeaking || state.isThinking || !analyser) {
+                    if (isRecordingUtterance) stopSilentRecording(false);
                     return;
                 }
-                // 'no-speech', 'aborted', 'network' gibi durumlarda mikrofon açık olduğu sürece kesintisiz devam et
-                if (sessionFinalText.trim()) {
-                    capturedTranscript = (capturedTranscript + ' ' + sessionFinalText).trim();
-                    sessionFinalText = '';
-                }
-            };
 
-            recognition.onend = () => {
-                isRecognizing = false;
-                if (sessionFinalText.trim()) {
-                    capturedTranscript = (capturedTranscript + ' ' + sessionFinalText).trim();
-                    sessionFinalText = '';
-                }
-                // Kullanıcı mikrofona basıp kapatmadığı sürece sonsuza kadar yeniden başlat
-                if (state.micActive && !state.isSpeaking && !state.isThinking) {
-                    setTimeout(() => {
-                        if (state.micActive && !state.isSpeaking && !state.isThinking && !isRecognizing) {
-                            initSpeechRecognition();
-                        }
-                    }, 120);
-                }
-            };
+                analyser.getByteFrequencyData(dataArray);
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                const avgVolume = sum / dataArray.length;
 
-            try {
-                recognition.start();
-            } catch (e) {
-                isRecognizing = false;
-            }
+                const now = Date.now();
+
+                if (avgVolume > VOICE_THRESHOLD) {
+                    lastVoiceTime = now;
+                    if (!isRecordingUtterance) {
+                        startSilentRecording();
+                    }
+                } else if (isRecordingUtterance) {
+                    // Kullanıcı sustuysa veya maksimum 15 saniye olduysa kaydı durdurup Gemini'ye gönder
+                    if ((now - lastVoiceTime > SILENCE_DURATION) || (now - utteranceStartTime > 15000)) {
+                        stopSilentRecording(true);
+                    }
+                }
+            }, 80);
         }
-
-        function ensureContinuousListening() {
-            if (state.micActive && !state.isSpeaking && !state.isThinking && !isRecognizing) {
-                initSpeechRecognition();
-            }
-        }
-
-        // Arka plan bekçisi: Tarayıcı dinlemeyi gizlice kapatsa bile 1 saniyede bir kontrol edip geri açar
-        setInterval(() => {
-            if (state.micActive && !state.isSpeaking && !state.isThinking && !isRecognizing) {
-                initSpeechRecognition();
-            }
-        }, 1000);
 
         function updateMicButtonUI() {
             const micOff = document.getElementById('mic-off-icon');
@@ -876,14 +997,13 @@
             updateMicButtonUI();
 
             if (state.micActive) {
-                capturedTranscript = '';
                 if (currentAudio) {
                     currentAudio.pause();
                     state.isSpeaking = false;
                 }
                 if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
-                const micOk = await setupMicrophoneAnalyser();
+                const micOk = await setupMicrophoneStream();
                 if (!micOk) {
                     state.micActive = false;
                     updateMicButtonUI();
@@ -893,12 +1013,9 @@
                 }
 
                 document.getElementById('user-transcript').textContent = "Sizi dinliyorum, konuşabilirsiniz...";
-                initSpeechRecognition();
+                startSilentListeningLoop();
             } else {
-                clearTimeout(silenceTimer);
-                capturedTranscript = '';
-                stopRecognitionInstance();
-                stopMicrophoneAnalyser();
+                stopMicrophoneStream();
                 document.getElementById('user-transcript').textContent = "Mikrofon kapatıldı.";
             }
         }
@@ -935,7 +1052,6 @@
 
         function clearChat() {
             state.chatHistory[state.persona] = [];
-            capturedTranscript = '';
             document.getElementById('user-transcript').textContent = "Sohbet sıfırlandı.";
             speakResponse("Sohbet geçmişi temizlendi Efendim. Sizi dinliyorum.");
         }
